@@ -20,7 +20,8 @@ class CizgiMax : AdaptiveProvider() {
     )
 
     override suspend fun mainPageProvider(page: Int, request: MainPageRequest): HomePageResponse {
-        val document = app.get(request.data).document.requireContent(name)
+        val targetUrl = if (page <= 1) request.data else "${request.data}?page=$page"
+        val document = app.get(targetUrl).document.requireContent(name)
         val items = mutableListOf<SearchResponse>()
 
         document.select(".poster-card, .video-card, a[href*='-izle/']").forEach { el ->

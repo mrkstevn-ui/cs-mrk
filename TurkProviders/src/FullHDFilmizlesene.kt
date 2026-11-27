@@ -170,7 +170,7 @@ class FullHDFilmizlesene : AdaptiveProvider() {
                                         val subFile = cap.optString("file").trim()
                                         val subLabel = cap.optString("label", "Altyazı").trim()
                                         if (subFile.startsWith("http")) {
-                                            subtitleCallback(SubtitleFile(subLabel, subFile))
+                                            subtitleCallback(newSubtitleFile(subLabel, subFile))
                                         }
                                     }
                                 }

@@ -20,7 +20,9 @@ class DiziGecesi : AdaptiveProvider() {
     )
 
     override suspend fun mainPageProvider(page: Int, request: MainPageRequest): HomePageResponse {
-        val targetUrl = if (request.data.contains("?page=")) {
+        val hasPaging = request.data.contains("?page=")
+        if (!hasPaging && page > 1) return newHomePageResponse(request.name, emptyList(), hasNext = false)
+        val targetUrl = if (hasPaging) {
             "${request.data}$page"
         } else {
             request.data
@@ -31,7 +33,7 @@ class DiziGecesi : AdaptiveProvider() {
             toSearchResult(card)
         }.distinctBy { it.url }
 
-        return newHomePageResponse(request.name, items)
+        return newHomePageResponse(request.name, items, hasNext = hasPaging && items.isNotEmpty())
     }
 
     private fun toSearchResult(card: Element): SearchResponse? {
@@ -60,11 +62,11 @@ class DiziGecesi : AdaptiveProvider() {
     override suspend fun searchProvider(query: String): List<SearchResponse> {
         val encodedQuery = encodePathSegment(query)
         val searchUrl = "$mainUrl/arama/$encodedQuery"
-        val document = app.get(searchUrl, headers = mapOf("Referer" to "$mainUrl/tr")).document.requireContent(name)
+        val document = app.get(searchUrl, headers = mapOf("Referer" to "$mainUrl/tr")).document.requireContent(name).cleanNoise()
 
         return document.select("a.card-series").mapNotNull { card ->
             toSearchResult(card)
-        }.distinctBy { it.url }
+        }.filter { it.isMatch(query) }.distinctBy { it.url }
     }
 
     override suspend fun loadProvider(url: String): LoadResponse {

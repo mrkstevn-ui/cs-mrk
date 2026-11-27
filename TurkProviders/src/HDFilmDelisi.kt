@@ -13,7 +13,7 @@ class HDFilmDelisi : AdaptiveProvider() {
     override val hasMainPage = true
     override var lang = "tr"
     override val hasQuickSearch = false
-    override val supportedTypes = setOf(TvType.Movie)
+    override val supportedTypes = setOf(TvType.Movie, TvType.TvSeries)
 
     override val mainPage = mainPageOf(
         "$mainUrl/" to "Son Eklenen Filmler",
@@ -28,6 +28,7 @@ class HDFilmDelisi : AdaptiveProvider() {
     )
 
     override suspend fun mainPageProvider(page: Int, request: MainPageRequest): HomePageResponse {
+        if (page > 1) return newHomePageResponse(request.name, emptyList(), hasNext = false)
         val targetUrl = request.data
         val document = app.get(
             targetUrl,
@@ -41,7 +42,7 @@ class HDFilmDelisi : AdaptiveProvider() {
             toSearchResult(card)
         }.distinctBy { it.url }
 
-        return newHomePageResponse(request.name, items)
+        return newHomePageResponse(request.name, items, hasNext = false)
     }
 
     private fun toSearchResult(card: Element): SearchResponse? {

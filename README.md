@@ -16,7 +16,7 @@ Cloudstream 3 için güncel Türkçe dizi, film, anime ve canlı yayın sağlay�
 
 ---
 
-## Kazıyıcı çekirdeği (v25)
+## Kazıyıcı çekirdeği (v33)
 
 Sağlayıcılar ortak sonuç doğrulaması, metadata tamamlama ve sınırlı HTML/JSON-LD medya alternatifi kullanır. Siteye özel adaptörler korunur. [Uygulanan kapsam ve cihaz test listesi](docs/scraper-handoff.md).
 
@@ -60,3 +60,5 @@ Otomatik görev 12 saatte bir çalışır. Alan adı kontrolü arama, detay ve v
 | **Patronspor** | Canlı TV, Spor | ✅ Aktif |
 | **SetFilmIzle** | Dizi, Film | ✅ Aktif |
 | **SezonlukDizi** | Dizi | ✅ Aktif |
+| **YabanciDizi** | Dizi, Film | ✅ Aktif |
+| **WebteIzle** | Film | ✅ Aktif |

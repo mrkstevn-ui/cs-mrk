@@ -122,14 +122,12 @@
   "DiziPal": {
     "file": "TurkProviders/src/DiziPal.kt",
     "gradle": "TurkProviders/build.gradle.kts",
-    "current_url": "https://dizipal.rest",
+    "current_url": "https://dizipal1.rest",
     "strategy": "redirect_and_mirrors",
     "mirrors": [
-      "https://dizipal.rest",
-      "https://dizipal2152.com",
-      "https://dizipal2146.com",
-      "https://dizipal2145.com",
-      "https://dizipal1592.com"
+      "https://dizipal1.rest",
+      "https://dizipal2.rest",
+      "https://dizipal.rest"
     ],
     "verification_keyword": "dizipal"
   },
@@ -198,12 +196,11 @@
   "InatTV": {
     "file": "TurkProviders/src/InatTV.kt",
     "gradle": "TurkProviders/build.gradle.kts",
-    "current_url": "https://patronsaha1.cfd",
+    "current_url": "https://patronizle60.cfd",
     "strategy": "redirect_and_mirrors",
     "mirrors": [
-      "https://patronsaha1.cfd",
-      "https://patronlig11.cfd",
-      "https://patronkale2.cfd"
+      "https://patronizle60.cfd",
+      "https://patronspor.ch"
     ],
     "verification_keyword": "patron",
     "api_url": "https://patronsports2.cfd"
@@ -211,12 +208,11 @@
   "Patronspor": {
     "file": "TurkProviders/src/Patronspor.kt",
     "gradle": "TurkProviders/build.gradle.kts",
-    "current_url": "https://patronsaha1.cfd",
+    "current_url": "https://patronizle60.cfd",
     "strategy": "redirect_and_mirrors",
     "mirrors": [
-      "https://patronsaha1.cfd",
-      "https://patronlig11.cfd",
-      "https://patronkale3.cfd"
+      "https://patronizle60.cfd",
+      "https://patronspor.ch"
     ],
     "verification_keyword": "patron",
     "api_url": "https://patronsports2.cfd"

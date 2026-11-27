@@ -255,13 +255,15 @@ class FilmModu : AdaptiveProvider() {
         val ilkMatcher = ilkPattern.matcher(pageHtml)
         if (ilkMatcher.find()) {
             val b64 = ilkMatcher.group(1)
-            try {
-                val decoded = String(Base64.decode(b64, Base64.DEFAULT))
-                extractAndLoadPlayer(decoded, "Ana Sunucu", subtitleCallback, callback)
-                foundAny = true
-            } catch (e: Exception) {
-                if (e is java.util.concurrent.CancellationException) throw e
-                reportStage("adapter", e)
+            if (b64 != null) {
+                try {
+                    val decoded = String(Base64.decode(b64, Base64.DEFAULT))
+                    extractAndLoadPlayer(decoded, "Ana Sunucu", subtitleCallback, callback)
+                    foundAny = true
+                } catch (e: Exception) {
+                    if (e is java.util.concurrent.CancellationException) throw e
+                    reportStage("adapter", e)
+                }
             }
         }
 
@@ -269,8 +271,8 @@ class FilmModu : AdaptiveProvider() {
         val pdataPattern = Pattern.compile("pdata\\['([^']+)'\\]\\s*=\\s*'([^']+)'")
         val pdataMatcher = pdataPattern.matcher(pageHtml)
         while (pdataMatcher.find()) {
-            val partKey = pdataMatcher.group(1)
-            var raw = pdataMatcher.group(2)
+            val partKey = pdataMatcher.group(1) ?: continue
+            var raw = pdataMatcher.group(2) ?: continue
             if (raw.startsWith("yZWw9")) {
                 raw = "PGlmcmFtZSB" + raw
             }
@@ -297,7 +299,7 @@ class FilmModu : AdaptiveProvider() {
         val srcPattern = Pattern.compile("src=\"([^\"]+)\"")
         val matcher = srcPattern.matcher(html)
         if (!matcher.find()) return
-        val playerUrl = matcher.group(1)
+        val playerUrl = matcher.group(1) ?: return
 
         if (playerUrl.contains("vidmixi.com/embed/")) {
             resolveVidmixi(playerUrl, label, subtitleCallback, callback)
@@ -320,8 +322,8 @@ class FilmModu : AdaptiveProvider() {
             val matcher = bePlayerPattern.matcher(html)
             if (!matcher.find()) return
 
-            val hash = matcher.group(1)
-            val jsonStr = matcher.group(2)
+            val hash = matcher.group(1) ?: return
+            val jsonStr = matcher.group(2) ?: return
             val jsonObj = JSONObject(jsonStr)
 
             val ct = Base64.decode(jsonObj.getString("ct"), Base64.DEFAULT)
@@ -370,7 +372,7 @@ class FilmModu : AdaptiveProvider() {
                     val subLabel = subObj.optString("label").ifEmpty { "Altyazı" }
                     if (subFile.isNotEmpty()) {
                         val fullSubUrl = if (subFile.startsWith("http")) subFile else "https://vidmixi.com$subFile"
-                        subtitleCallback.invoke(SubtitleFile(subLabel, fullSubUrl))
+                        subtitleCallback.invoke(newSubtitleFile(subLabel, fullSubUrl))
                     }
                 }
             }

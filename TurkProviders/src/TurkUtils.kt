@@ -81,7 +81,7 @@ fun LoadResponse.addPoster(img: Element?, referer: String, baseUrl: String? = nu
 }
 
 fun normalizeForSearch(text: String): String {
-    return text.lowercase(java.util.Locale("tr", "TR"))
+    return text.lowercase(java.util.Locale.forLanguageTag("tr-TR"))
         .replace('ı', 'i')
         .replace('ğ', 'g')
         .replace('ü', 'u')

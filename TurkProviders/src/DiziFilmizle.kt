@@ -27,6 +27,7 @@ class DiziFilmizle : AdaptiveProvider() {
     )
 
     override suspend fun mainPageProvider(page: Int, request: MainPageRequest): HomePageResponse {
+        if (page > 1) return newHomePageResponse(request.name, emptyList(), hasNext = false)
         val document = app.get(
             request.data,
             headers = mapOf(
@@ -56,7 +57,7 @@ class DiziFilmizle : AdaptiveProvider() {
             items.add(res)
         }
 
-        return newHomePageResponse(request.name, items.distinctBy { it.url })
+        return newHomePageResponse(request.name, items.distinctBy { it.url }, hasNext = false)
     }
 
     data class SearchItem(
@@ -182,16 +183,18 @@ class DiziFilmizle : AdaptiveProvider() {
         // Extract Vidmixi embed links
         val vidmixiUrls = Regex("https://vidmixi\\.com/embed/[a-zA-Z0-9]+").findAll(html).map { it.value }.toSet()
         for (embedUrl in vidmixiUrls) {
-            resolveVidmixi(embedUrl, "DiziFilmizle", subtitleCallback, callback)
-            foundAny = true
+            if (resolveVidmixi(embedUrl, "DiziFilmizle", subtitleCallback, callback)) {
+                foundAny = true
+            }
         }
 
         // Other iframes fallback
         document.select("iframe").forEach { iframe ->
             val src = fixUrlNull(iframe.attr("src")) ?: return@forEach
             if (!src.contains("vidmixi.com")) {
-                loadExtractor(src, data, subtitleCallback, callback)
-                foundAny = true
+                if (loadExtractor(src, data, subtitleCallback, callback)) {
+                    foundAny = true
+                }
             }
         }
 
@@ -203,16 +206,17 @@ class DiziFilmizle : AdaptiveProvider() {
         label: String,
         subtitleCallback: (SubtitleFile) -> Unit,
         callback: (ExtractorLink) -> Unit
-    ) {
+    ): Boolean {
+        var emitted = false
         try {
             val html = app.get(embedUrl, referer = "$mainUrl/").text
 
-            val bePlayerPattern = Pattern.compile("bePlayer\\s*\\(\\s*['\"]([^'\"]+)['\"]\\s*,\\s*['\"](\\{.+?\\})['\"]\\s*\\)")
+            val bePlayerPattern = Pattern.compile("""bePlayer\s*\(\s*['"]([^'"]+)['"]\s*,\s*['"](\{.+?\})['"]\s*\)""", Pattern.DOTALL)
             val matcher = bePlayerPattern.matcher(html)
-            if (!matcher.find()) return
+            if (!matcher.find()) return false
 
-            val hash = matcher.group(1)
-            val jsonStr = matcher.group(2)
+            val hash = matcher.group(1) ?: return false
+            val jsonStr = matcher.group(2) ?: return false
             val jsonObj = JSONObject(jsonStr)
 
             val ct = Base64.decode(jsonObj.getString("ct"), Base64.DEFAULT)
@@ -226,12 +230,13 @@ class DiziFilmizle : AdaptiveProvider() {
             val decryptedBytes = cipher.doFinal(ct)
             val decryptedJson = JSONObject(String(decryptedBytes, Charsets.UTF_8))
 
-            val videoLocation = decryptedJson.optString("videoLocation")
+            val videoLocation = decryptedJson.optString("video_location")
+                .ifBlank { decryptedJson.optString("videoLocation") }
             if (videoLocation.isNotEmpty()) {
                 val streamHeaders = mapOf(
                     "Referer" to "https://vidmixi.com/",
                     "Origin" to "https://vidmixi.com",
-                    "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+                    "User-Agent" to TURK_USER_AGENT
                 )
 
                 val hlsUrl = if (videoLocation.contains("?")) "$videoLocation&ext=.m3u8" else "$videoLocation?ext=.m3u8"
@@ -248,6 +253,7 @@ class DiziFilmizle : AdaptiveProvider() {
                         this.headers = streamHeaders
                     }
                 )
+                emitted = true
             }
 
             val subArray = decryptedJson.optJSONArray("strSubtitles")
@@ -258,7 +264,7 @@ class DiziFilmizle : AdaptiveProvider() {
                     val subLabel = subObj.optString("label").ifEmpty { "Altyazı" }
                     if (subFile.isNotEmpty()) {
                         val fullSubUrl = if (subFile.startsWith("http")) subFile else "https://vidmixi.com$subFile"
-                        subtitleCallback.invoke(SubtitleFile(subLabel, fullSubUrl))
+                        subtitleCallback.invoke(newSubtitleFile(subLabel, fullSubUrl))
                     }
                 }
             }
@@ -266,6 +272,7 @@ class DiziFilmizle : AdaptiveProvider() {
             if (e is java.util.concurrent.CancellationException) throw e
             reportStage("adapter", e)
         }
+        return emitted
     }
 
     private fun evpBytesToKey(password: ByteArray, salt: ByteArray?, keyLen: Int): ByteArray {

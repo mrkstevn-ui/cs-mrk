@@ -192,12 +192,12 @@ class Dizigom : AdaptiveProvider() {
             val pvPattern = Pattern.compile("""data-pv="([^"]+)"""")
             val pvMatcher = pvPattern.matcher(pageHtml)
             if (!pvMatcher.find()) return false
-            val slug = pvMatcher.group(1)
+            val slug = pvMatcher.group(1) ?: return false
 
             // 2. Script hostu bul (örn: play2.pilavyerplay.top)
             val hostPattern = Pattern.compile("""src="https://([^/]+)/(?:assets/js/core|e/c)\.js"""")
             val hostMatcher = hostPattern.matcher(pageHtml)
-            val host = if (hostMatcher.find()) hostMatcher.group(1) else "play2.pilavyerplay.top"
+            val host = if (hostMatcher.find()) (hostMatcher.group(1) ?: "play2.pilavyerplay.top") else "play2.pilavyerplay.top"
 
             val embedUrl = "https://$host/assets/js/s.php?s=$slug"
 
@@ -214,7 +214,7 @@ class Dizigom : AdaptiveProvider() {
             val playerMatcher = playerPattern.matcher(embedHtml)
             if (!playerMatcher.find()) return false
 
-            val json = JSONObject(playerMatcher.group(1))
+            val json = JSONObject(playerMatcher.group(1) ?: return false)
             val streamUrl = json.optString("stream")
 
             if (streamUrl.isNotEmpty()) {
@@ -249,7 +249,7 @@ class Dizigom : AdaptiveProvider() {
                     val subUrl = subObj.optString("src")
                     val subLabel = subObj.optString("label").ifEmpty { "Altyazı" }
                     if (subUrl.isNotEmpty()) {
-                        subtitleCallback.invoke(SubtitleFile(subLabel, subUrl))
+                        subtitleCallback.invoke(newSubtitleFile(subLabel, subUrl))
                     }
                 }
             }

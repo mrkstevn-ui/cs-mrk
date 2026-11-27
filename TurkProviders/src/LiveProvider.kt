@@ -58,7 +58,11 @@ abstract class LiveProvider : AdaptiveProvider() {
                     java.net.URI(direct).path.endsWith(".mpd", true) -> ExtractorLinkType.DASH
                     java.net.URI(direct).path.endsWith(".mp4", true) -> ExtractorLinkType.VIDEO
                     else -> ExtractorLinkType.M3U8
-                }) { referer = "$mainUrl/"; quality = Qualities.Unknown.value })
+                }) {
+                referer = "$mainUrl/"
+                quality = Qualities.Unknown.value
+                headers = mapOf("User-Agent" to TURK_USER_AGENT, "Referer" to "$mainUrl/", "Origin" to mainUrl)
+            })
             return true
         }
         if (target.isNullOrBlank() || !Regex("[A-Za-z0-9_-]+").matches(target)) return false
@@ -69,7 +73,7 @@ abstract class LiveProvider : AdaptiveProvider() {
         callback(newExtractorLink(source = name, name = name, url = stream, type = ExtractorLinkType.M3U8) {
             referer = "$mainUrl/"
             quality = Qualities.Unknown.value
-            headers = mapOf("User-Agent" to TURK_USER_AGENT, "Referer" to "$mainUrl/")
+            headers = mapOf("User-Agent" to TURK_USER_AGENT, "Referer" to "$mainUrl/", "Origin" to mainUrl)
         })
         return true
     }

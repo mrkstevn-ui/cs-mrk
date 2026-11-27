@@ -49,9 +49,11 @@ class AnimeciX : AdaptiveProvider() {
     )
 
     override suspend fun mainPageProvider(page: Int, request: MainPageRequest): HomePageResponse {
+        val isPaginated = request.data.contains("last-episodes")
+        if (!isPaginated && page > 1) return newHomePageResponse(request.name, emptyList(), hasNext = false)
         val items = mutableListOf<SearchResponse>()
         try {
-            if (request.data.contains("last-episodes")) {
+            if (isPaginated) {
                 val url = "${request.data}$page"
                 val json = app.get(url, headers = mapOf("Referer" to "$mainUrl/")).text
                 val parsed = AppUtils.parseJson<LastEpisodesResponse>(json)
@@ -66,19 +68,22 @@ class AnimeciX : AdaptiveProvider() {
             } else {
                 val json = app.get(request.data, headers = mapOf("Referer" to "$mainUrl/")).text
                 val parsed = AppUtils.parseJson<GuestListsResponse>(json)
-                parsed.lists?.firstOrNull()?.items?.forEach { itm ->
-                    val id = itm.id ?: return@forEach
-                    val title = itm.name ?: "Anime"
-                    items.add(newAnimeSearchResponse(title, "$mainUrl/titles/$id", TvType.Anime) {
-                        addPoster(itm.poster, mainUrl)
-                    })
+                parsed.lists?.forEach { guestList ->
+                    guestList.items?.forEach { itm ->
+                        val id = itm.id ?: return@forEach
+                        val title = itm.name ?: "Anime"
+                        items.add(newAnimeSearchResponse(title, "$mainUrl/titles/$id", TvType.Anime) {
+                            addPoster(itm.poster, mainUrl)
+                        })
+                    }
                 }
             }
         } catch (e: Exception) {
             if (e is java.util.concurrent.CancellationException) throw e
             reportStage("adapter", e)
         }
-        return newHomePageResponse(request.name, items.distinctBy { it.url })
+        val uniqueItems = items.distinctBy { it.url }
+        return newHomePageResponse(request.name, uniqueItems, hasNext = isPaginated && uniqueItems.isNotEmpty())
     }
 
     data class SearchItem(
@@ -101,7 +106,8 @@ class AnimeciX : AdaptiveProvider() {
                 val id = r.id ?: return@mapNotNull null
                 val title = r.name ?: "Anime"
                 if (!isSearchMatch(title, "$mainUrl/titles/$id", query)) return@mapNotNull null
-                newAnimeSearchResponse(title, "$mainUrl/titles/$id", TvType.Anime) {
+                val tvType = if (r.titleType.equals("movie", ignoreCase = true)) TvType.AnimeMovie else TvType.Anime
+                newAnimeSearchResponse(title, "$mainUrl/titles/$id", tvType) {
                     addPoster(r.poster, mainUrl)
                 }
             } ?: emptyList()

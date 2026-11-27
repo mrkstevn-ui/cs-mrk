@@ -233,7 +233,7 @@ class SetFilmIzle : AdaptiveProvider() {
                                             val subLang = sub.optString("label", "Türkçe")
                                             if (subFile.startsWith("http")) {
                                                 subtitleCallback.invoke(
-                                                    SubtitleFile(subLang, subFile)
+                                                    newSubtitleFile(subLang, subFile)
                                                 )
                                             }
                                         }

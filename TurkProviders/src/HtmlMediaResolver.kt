@@ -2,6 +2,7 @@ package com.turk
 
 import com.lagradost.cloudstream3.SubtitleFile
 import com.lagradost.cloudstream3.app
+import com.lagradost.cloudstream3.newSubtitleFile
 import com.lagradost.cloudstream3.utils.*
 import org.jsoup.Jsoup
 import java.net.URI
@@ -68,7 +69,7 @@ class HtmlMediaResolver(private val providerName: String) {
         }
         scope.select("track[src][kind=subtitles], track[src][kind=captions]").take(20).forEach {
             val src = resolveHttpUrl(it.attr("src"), base) ?: return@forEach
-            subtitleCallback(SubtitleFile(it.attr("label").ifBlank { it.attr("srclang").ifBlank { "Altyazı" } }, src))
+            subtitleCallback(newSubtitleFile(it.attr("label").ifBlank { it.attr("srclang").ifBlank { "Altyazı" } }, src))
         }
         // Only top-level VideoObject nodes; nested trailer/recommendation objects are not traversed.
         document.primaryVideoObjects().take(4).forEach {

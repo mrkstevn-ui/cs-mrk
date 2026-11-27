@@ -221,7 +221,7 @@ class DiziYou : AdaptiveProvider() {
                                 val subFile = resolveHttpUrl(track.optString("file"), embedResponse.url) ?: continue
                                 val subLabel = track.optString("label").ifEmpty { "Altyazı" }
                                 if (subFile.isNotBlank()) {
-                                    subtitleCallback.invoke(SubtitleFile(subLabel, subFile))
+                                    subtitleCallback.invoke(newSubtitleFile(subLabel, subFile))
                                 }
                             }
                         }

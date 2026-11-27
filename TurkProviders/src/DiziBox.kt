@@ -19,6 +19,7 @@ class DiziBox : AdaptiveProvider() {
     )
 
     override suspend fun mainPageProvider(page: Int, request: MainPageRequest): HomePageResponse {
+        if (page > 1) return newHomePageResponse(request.name, emptyList(), hasNext = false)
         val document = app.get(
             request.data,
             headers = mapOf("User-Agent" to TURK_USER_AGENT, "Referer" to "$mainUrl/")
@@ -37,7 +38,7 @@ class DiziBox : AdaptiveProvider() {
             })
         }
 
-        return newHomePageResponse(request.name, items.distinctBy { it.url })
+        return newHomePageResponse(request.name, items.distinctBy { it.url }, hasNext = false)
     }
 
     data class DwlsResult(

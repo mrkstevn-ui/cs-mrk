@@ -18,6 +18,7 @@ class BelgeselX : AdaptiveProvider() {
     )
 
     override suspend fun mainPageProvider(page: Int, request: MainPageRequest): HomePageResponse {
+        if (page > 1) return newHomePageResponse(request.name, emptyList(), hasNext = false)
         val document = app.get(request.data).document.requireContent(name)
         val items = mutableListOf<SearchResponse>()
 
@@ -35,16 +36,14 @@ class BelgeselX : AdaptiveProvider() {
             })
         }
 
-        return newHomePageResponse(request.name, items.distinctBy { it.url })
+        return newHomePageResponse(request.name, items.distinctBy { it.url }, hasNext = false)
     }
 
     override suspend fun searchProvider(query: String): List<SearchResponse> {
         val results = mutableListOf<SearchResponse>()
         val searchCandidates = listOf(
-            "$mainUrl/ara?q=${encodeQuery(query)}",
             "$mainUrl/?s=${encodeQuery(query)}",
-            "$mainUrl/son-eklenenler",
-            "$mainUrl/en-cok-izlenen-belgeseller"
+            "$mainUrl/son-eklenenler"
         )
 
         for (pageUrl in searchCandidates) {

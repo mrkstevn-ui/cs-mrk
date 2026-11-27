@@ -2,11 +2,9 @@ package com.turk
 
 import com.lagradost.cloudstream3.*
 import com.lagradost.cloudstream3.utils.*
-import org.json.JSONArray
-import org.json.JSONObject
 
 class Patronspor : LiveProvider() {
-    override var mainUrl = "https://patronsaha1.cfd"
+    override var mainUrl = "https://patronizle60.cfd"
     override var name = "Patronspor"
     override val hasMainPage = true
     override var lang = "tr"
@@ -22,19 +20,26 @@ class Patronspor : LiveProvider() {
         "$mainUrl/national" to "Ulusal Kanallar"
     )
 
+    private fun withTitleParam(baseUrl: String, title: String): String {
+        val sep = if ('?' in baseUrl) '&' else '?'
+        return "$baseUrl${sep}name=${encodeQuery(title)}"
+    }
+
     private suspend fun fetchChannels(): List<SearchResponse> {
         val list = mutableListOf<SearchResponse>()
         try {
             val jsonArray = liveArray(channelsApi)
             for (i in 0 until jsonArray.length()) {
                 val obj = jsonArray.getJSONObject(i)
-                val name = obj.optString("Mac")
+                val chName = obj.optString("Mac").trim()
+                if (chName.isBlank()) continue
                 val logo = resolveHttpUrl(obj.optString("Logo"), "$apiUrl/")
                 val rawUrl = obj.optString("URL")
-                val targetUrl = resolveHttpUrl(rawUrl, "$mainUrl/") ?: continue
+                val baseTarget = resolveHttpUrl(rawUrl, "$mainUrl/") ?: continue
+                val targetUrl = withTitleParam(baseTarget, chName)
 
                 list.add(
-                    newLiveSearchResponse(name, targetUrl, TvType.Live) {
+                    newLiveSearchResponse(chName, targetUrl, TvType.Live) {
                         addPoster(logo, mainUrl)
                     }
                 )
@@ -42,7 +47,6 @@ class Patronspor : LiveProvider() {
         } catch (e: Exception) {
             if (e is java.util.concurrent.CancellationException) throw e
             reportStage("adapter", e)
-            // Ignore
         }
         return list
     }
@@ -61,7 +65,8 @@ class Patronspor : LiveProvider() {
                 val logo = resolveHttpUrl(obj.optString("HomeLogo"), "$apiUrl/")
 
                 val title = if (away.isNotBlank()) "$time | $home - $away ($league)" else "$time | $home ($league)"
-                val targetUrl = resolveHttpUrl(rawUrl, "$mainUrl/") ?: continue
+                val baseTarget = resolveHttpUrl(rawUrl, "$mainUrl/") ?: continue
+                val targetUrl = withTitleParam(baseTarget, title)
 
                 list.add(
                     newLiveSearchResponse(title, targetUrl, TvType.Live) {
@@ -72,43 +77,40 @@ class Patronspor : LiveProvider() {
         } catch (e: Exception) {
             if (e is java.util.concurrent.CancellationException) throw e
             reportStage("adapter", e)
-            // Ignore
         }
         return list
     }
 
     override suspend fun mainPageProvider(page: Int, request: MainPageRequest): HomePageResponse {
+        if (page > 1) return newHomePageResponse(request.name, emptyList(), hasNext = false)
+        val nationalKeywords = listOf("trt 1", "atv", "tv 8", "a spor", "trt spor", "ht spor", "sıfır tv", "sifir tv", "bi kanal")
         val items = when (request.data) {
             "$mainUrl/matches" -> fetchMatches()
-            "$mainUrl/sports" -> fetchChannels().filter {
-                val n = it.name.lowercase()
-                !n.contains("trt 1") && !n.contains("atv") && !n.contains("tv 8")
+            "$mainUrl/sports" -> fetchChannels().filter { item ->
+                val n = normalizeForSearch(item.name)
+                nationalKeywords.none { kw -> n.contains(normalizeForSearch(kw)) }
             }
-            "$mainUrl/national" -> fetchChannels().filter {
-                val n = it.name.lowercase()
-                n.contains("trt 1") || n.contains("atv") || n.contains("tv 8") || n.contains("a spor") || n.contains("trt spor")
+            "$mainUrl/national" -> fetchChannels().filter { item ->
+                val n = normalizeForSearch(item.name)
+                nationalKeywords.any { kw -> n.contains(normalizeForSearch(kw)) }
             }
             else -> fetchChannels()
         }
 
-        return newHomePageResponse(request.name, items)
+        return newHomePageResponse(request.name, items, hasNext = false)
     }
 
     override suspend fun searchProvider(query: String): List<SearchResponse> {
-        val q = query.trim().lowercase()
         val all = mutableListOf<SearchResponse>()
         all.addAll(fetchMatches())
         all.addAll(fetchChannels())
-        return all.filter { it.name.lowercase().contains(q) }.distinctBy { it.url }
+        return all.filter { matchesQuery(it.name, query) }.distinctBy { it.url }
     }
 
     override suspend fun loadProvider(url: String): LoadResponse {
-        val title = if (url.contains("id=")) {
-            queryValue(url, "id").orEmpty()
-        } else {
-            "Canlı Yayın"
-        }
+        val title = queryValue(url, "name")?.takeIf { it.isNotBlank() }
+            ?: queryValue(url, "id")?.takeIf { it.isNotBlank() }
+            ?: "Canlı Yayın"
         return newLiveStreamLoadResponse(title, url, url)
     }
-
 }

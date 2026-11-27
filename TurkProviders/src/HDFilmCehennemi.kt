@@ -78,23 +78,54 @@ class HDFilmCehennemi : AdaptiveProvider() {
 
     // 2. ARAMA MOTORU
     override suspend fun searchProvider(query: String): List<SearchResponse> {
-        val searchUrl = "$mainUrl/search?q=${encodeQuery(query)}"
+        val searchUrl = "$mainUrl/api/search?q=${encodeQuery(query)}"
         val searchHeaders = standardHeaders + mapOf(
-            "Content-Type" to "application/json",
-            "X-Requested-With" to "fetch"
+            "Referer" to "$mainUrl/",
+            "Accept" to "application/json",
+            "X-Requested-With" to "XMLHttpRequest"
         )
 
         return try {
             val res = app.get(searchUrl, headers = searchHeaders).text
             val json = JSONObject(res)
-            val resultsArray = json.optJSONArray("results") ?: return emptyList()
-
             val searchResponses = mutableListOf<SearchResponse>()
+
+            val dataArray = json.optJSONArray("data")
+            if (dataArray != null) {
+                for (i in 0 until dataArray.length()) {
+                    val item = dataArray.optJSONObject(i) ?: continue
+                    val rawSlug = item.optString("slug").trim().trimStart('/')
+                    if (rawSlug.isEmpty()) continue
+                    val link = "$mainUrl/$rawSlug"
+                    val title = item.optString("title").trim().ifEmpty { "Film" }
+                    if (!isSearchMatch(title, link, query)) continue
+
+                    val poster = fixHdPosterUrl(fixUrlNull(item.optString("posterUrl")))
+                    val year = item.optString("releaseYear").toIntOrNull()
+                    val contentType = item.optString("contentableType")
+                    val isSeries = contentType.contains("TVSeries", ignoreCase = true) || link.contains("/dizi/")
+
+                    if (isSeries) {
+                        searchResponses.add(newTvSeriesSearchResponse(title, link, TvType.TvSeries) {
+                            addPoster(poster, mainUrl)
+                            this.year = year
+                        })
+                    } else {
+                        searchResponses.add(newMovieSearchResponse(title, link, TvType.Movie) {
+                            addPoster(poster, mainUrl)
+                            this.year = year
+                        })
+                    }
+                }
+                return searchResponses.distinctBy { it.url }
+            }
+
+            val resultsArray = json.optJSONArray("results") ?: return emptyList()
             for (i in 0 until resultsArray.length()) {
                 val htmlSnippet = resultsArray.getString(i)
                 val doc = Jsoup.parse(htmlSnippet)
-                val link = doc.selectFirst("a")?.attr("href") ?: continue
-                val title = doc.selectFirst("h4.title")?.text() 
+                val link = fixUrlNull(doc.selectFirst("a")?.attr("href")) ?: continue
+                val title = doc.selectFirst("h4.title")?.text()
                     ?: doc.selectFirst("img")?.attr("alt") ?: "Film"
                 if (!isSearchMatch(title, link, query)) continue
                 val img = doc.selectFirst("img")
@@ -219,7 +250,7 @@ class HDFilmCehennemi : AdaptiveProvider() {
                                                 val subFile = track.optString("file").replace("\\/", "/").trim()
                                                 val subLabel = track.optString("label", "Altyazı")
                                                 if (subFile.startsWith("http")) {
-                                                    subtitleCallback(SubtitleFile(subLabel, subFile))
+                                                    subtitleCallback(newSubtitleFile(subLabel, subFile))
                                                 }
                                             }
                                         }
@@ -333,7 +364,7 @@ class HDFilmCehennemi : AdaptiveProvider() {
         val tracksPattern = Pattern.compile("tracks:\\s*\\[(.*?)\\]", Pattern.DOTALL)
         val tracksMatcher = tracksPattern.matcher(embedHtml)
         if (tracksMatcher.find()) {
-            val tracksJsonStr = "[" + tracksMatcher.group(1) + "]"
+            val tracksJsonStr = "[" + (tracksMatcher.group(1) ?: "") + "]"
             try {
                 val tracksArray = JSONArray(tracksJsonStr)
                 for (i in 0 until tracksArray.length()) {
@@ -342,7 +373,7 @@ class HDFilmCehennemi : AdaptiveProvider() {
                     val subLabel = trackObj.optString("label").ifEmpty { "Altyazı" }
                     if (subFile.isNotEmpty()) {
                         val fullSubUrl = if (subFile.startsWith("http")) subFile else fixUrl(subFile)
-                        subtitleCallback.invoke(SubtitleFile(subLabel, fullSubUrl))
+                        subtitleCallback.invoke(newSubtitleFile(subLabel, fullSubUrl))
                     }
                 }
             } catch (e: Exception) {
@@ -355,7 +386,7 @@ class HDFilmCehennemi : AdaptiveProvider() {
         val fileVarPattern = Pattern.compile("sources:\\s*\\[\\{\\s*file:\\s*([a-zA-Z0-9_]+)")
         val fileVarMatcher = fileVarPattern.matcher(embedHtml)
         if (!fileVarMatcher.find()) return
-        val targetVar = fileVarMatcher.group(1)
+        val targetVar = fileVarMatcher.group(1) ?: return
 
         // 3. Şifre çözücü script bloğunu bul (Gerekirse packer'ı aç)
         val doc = Jsoup.parse(embedHtml)
