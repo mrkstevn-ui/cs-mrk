@@ -15,7 +15,7 @@
   "FilmModu": {
     "file": "TurkProviders/src/FilmModu.kt",
     "gradle": "TurkProviders/build.gradle.kts",
-    "current_url": "https://filmmodu.com",
+    "current_url": "https://filmmodu.cc",
     "strategy": "redirect_and_mirrors",
     "mirrors": [
       "https://filmmodu.cc",
