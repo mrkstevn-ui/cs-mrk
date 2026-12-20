@@ -210,12 +210,11 @@ class AnimeciX : AdaptiveProvider() {
         subtitleCallback: (SubtitleFile) -> Unit,
         callback: (ExtractorLink) -> Unit
     ): Boolean {
-        // data format: "$titleId/$seasonNum/$epNum"
-        val parts = data.split("/")
-        if (parts.size < 3) return false
-        val titleId = parts[0]
-        val season = parts[1].toIntOrNull() ?: 1
-        val episode = parts[2].toIntOrNull() ?: 1
+        // data format: "$titleId/$seasonNum/$epNum" (may be prefixed with mainUrl by newEpisode)
+        val idMatch = Regex("""(?:^|/)(\d+)/(\d+)/(\d+)/?$""").find(data.trim()) ?: return false
+        val titleId = idMatch.groupValues[1]
+        val season = idMatch.groupValues[2].toIntOrNull() ?: 1
+        val episode = idMatch.groupValues[3].toIntOrNull() ?: 1
         var foundAny = false
 
         try {

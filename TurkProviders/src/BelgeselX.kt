@@ -94,9 +94,9 @@ class BelgeselX : AdaptiveProvider() {
             ?: document.selectFirst(".summary, .description, p")?.text()?.trim()
 
         val episodes = mutableListOf<Episode>()
-        // Parse diziGetir('998','0','5','4','Samanyoluna Bir Bakış','27404','Mart 2015','1','1','329'...)
+        // Parse diziGetir('998','0','','0','Samanyoluna Bir Bakış','27404','Mart 2015','1','1','329'...)
         val html = document.html()
-        val regex = Regex("diziGetir\\s*\\(\\s*'(\\d+)'\\s*,\\s*'(\\d+)'\\s*,\\s*'(\\d+)'\\s*,\\s*'(\\d+)'\\s*,\\s*'([^']*)'\\s*,\\s*'[^']*'\\s*,\\s*'[^']*'\\s*,\\s*'(\\d+)'\\s*,\\s*'(\\d+)'")
+        val regex = Regex("diziGetir\\s*\\(\\s*'(\\d+)'\\s*,\\s*'(\\d*)'\\s*,\\s*'(\\d*)'\\s*,\\s*'(\\d*)'\\s*,\\s*'([^']*)'\\s*,\\s*'[^']*'\\s*,\\s*'[^']*'\\s*,\\s*'(\\d*)'\\s*,\\s*'(\\d*)'")
         val matches = regex.findAll(html).toList()
 
         if (matches.isNotEmpty()) {
@@ -150,7 +150,8 @@ class BelgeselX : AdaptiveProvider() {
     ): Boolean {
         val parts = data.split(",", limit = 5)
         if (parts.size < 5) return false
-        val epId = parts[0]
+        // newEpisode() prefixes relative data with "$mainUrl/", so strip any URL prefix from epId.
+        val epId = parts[0].substringAfterLast('/').trim()
         val icList = listOf(parts[1], parts[2], parts[3])
         val pageUrl = parts[4]
         if (epId == "default") {
@@ -164,6 +165,7 @@ class BelgeselX : AdaptiveProvider() {
         var foundAny = false
 
         icList.forEachIndexed { idx, ic ->
+            if (ic.isBlank()) return@forEachIndexed
             val sira = idx + 1
             val f = srcMap[ic] ?: "default"
             val videoDataUrl = "$mainUrl/video/data/$f.php?id=$epId&sira=$sira"
@@ -172,8 +174,9 @@ class BelgeselX : AdaptiveProvider() {
                 val iframes = Regex("<iframe[^>]+src=[\"']([^\"']+)[\"']").findAll(respHtml).map { it.groupValues[1] }
                 for (iframeSrc in iframes) {
                     val resolved = resolveHttpUrl(iframeSrc, videoDataUrl) ?: continue
-                    loadExtractor(resolved, videoDataUrl, subtitleCallback, callback)
-                    foundAny = true
+                    if (loadTurkExtractor(resolved, videoDataUrl, subtitleCallback, callback)) {
+                        foundAny = true
+                    }
                 }
 
                 // Check for direct video links in script/html

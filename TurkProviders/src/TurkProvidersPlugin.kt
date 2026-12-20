@@ -50,5 +50,8 @@ class TurkProvidersPlugin: Plugin() {
 
         safeExtractor("ByseJikuar") { ByseJikuar() }
         safeExtractor("ByseZoxexe") { ByseZoxexe() }
+        safeExtractor("Dzen") { DzenExtractor() }
+        safeExtractor("OkRuFixed") { OkRuFixedExtractor() }
+        safeExtractor("OdnoklassnikiFixed") { OdnoklassnikiFixedExtractor() }
     }
 }

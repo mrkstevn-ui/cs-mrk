@@ -39,9 +39,6 @@ class DomainTests(unittest.TestCase):
             self.assertTrue(u.update_kotlin_file(str(path), 'https://new.example'))
             self.assertIn('val api = "https://cdn.example"', path.read_text())
 
-if __name__ == '__main__':
-    unittest.main()
-
 class UpdateIntegrationTests(unittest.TestCase):
     def test_shared_plugin_version_bumped_once_and_stale_source_synced(self):
         import json
@@ -70,6 +67,35 @@ class UpdateIntegrationTests(unittest.TestCase):
             config = {'P': dict(file='P.kt', gradle='build.gradle.kts', current_url='https://old.example', mirrors=[], verification_keyword='provider')}
             (root / 'domains.json').write_text(json.dumps(config))
             before = {p.name: p.read_bytes() for p in root.iterdir()}
-            with patch.object(u, 'test_url', return_value=(False, None)):
+            with patch.object(u, 'test_url', return_value=(False, None)), patch.object(u.time, 'sleep'):
                 self.assertTrue(u.run(root, apply=True))
             self.assertEqual(before, {p.name: p.read_bytes() for p in root.iterdir()})
+
+    def test_transient_current_failure_does_not_switch_to_mirror(self):
+        import json
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / 'P.kt').write_text('override var mainUrl = "https://cur.example"')
+            (root / 'build.gradle.kts').write_text('version = 24\n')
+            config = {'P': dict(file='P.kt', gradle='build.gradle.kts', current_url='https://cur.example',
+                                mirrors=['https://mirror.example'], verification_keyword='provider')}
+            (root / 'domains.json').write_text(json.dumps(config))
+            before = {p.name: p.read_bytes() for p in root.iterdir()}
+            calls = []
+
+            def flaky(url, *args, **kwargs):
+                calls.append(url)
+                if url == 'https://cur.example':
+                    # First attempt times out, retry succeeds.
+                    return (calls.count(url) > 1, 'https://cur.example' if calls.count(url) > 1 else None)
+                return (True, 'https://mirror.example')
+
+            with patch.object(u, 'test_url', side_effect=flaky), patch.object(u.time, 'sleep'):
+                self.assertFalse(u.run(root, apply=True))
+            self.assertEqual(before, {p.name: p.read_bytes() for p in root.iterdir()})
+            self.assertNotIn('https://mirror.example', calls)
+
+
+if __name__ == '__main__':
+    unittest.main()

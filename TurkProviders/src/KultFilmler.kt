@@ -124,9 +124,12 @@ class KultFilmler : AdaptiveProvider() {
 
         if (!srcDataScript.isNullOrBlank()) {
             try {
-                val sources = AppUtils.parseJson<List<KfSrcItem>>(srcDataScript)
-                for (item in sources) {
-                    val iframeHtml = item.html ?: continue
+                val sourcesArr = org.json.JSONArray(srcDataScript)
+                for (i in 0 until sourcesArr.length()) {
+                    val item = sourcesArr.optJSONObject(i) ?: continue
+                    val itemName = item.optString("name").ifBlank { "Player" }
+                    val itemLang = item.optString("langLabel").ifBlank { "TR" }
+                    val iframeHtml = item.optString("html").takeIf { it.isNotBlank() } ?: continue
                     val iframeDoc = Jsoup.parse(iframeHtml)
                     val iframeSrc = iframeDoc.selectFirst("iframe")?.attr("src") ?: continue
                     val resolvedSrc = fixUrl(iframeSrc)
@@ -152,8 +155,8 @@ class KultFilmler : AdaptiveProvider() {
                                     val fixedM3u8 = m3u8Url.replace("\\/", "/")
                                     callback.invoke(
                                         newExtractorLink(
-                                            source = "KültFilmler (${item.name ?: "Player"})",
-                                            name = "KültFilmler - ${item.name ?: "Player"} [${item.langLabel ?: "TR"}]",
+                                            source = "KültFilmler ($itemName)",
+                                            name = "KültFilmler - $itemName [$itemLang]",
                                             url = fixedM3u8,
                                             type = ExtractorLinkType.M3U8
                                         ) {
@@ -171,8 +174,9 @@ class KultFilmler : AdaptiveProvider() {
                             }
                         }
                     } else {
-                        loadExtractor(resolvedSrc, mainUrl, subtitleCallback, callback)
-                        foundAny = true
+                        if (loadTurkExtractor(resolvedSrc, mainUrl, subtitleCallback, callback)) {
+                            foundAny = true
+                        }
                     }
                 }
             } catch (e: Exception) {
@@ -185,8 +189,9 @@ class KultFilmler : AdaptiveProvider() {
         document.select("iframe").forEach { iframe ->
             val src = fixUrlNull(iframe.attr("src")) ?: return@forEach
             if (!src.contains("vidpapi.xyz")) {
-                loadExtractor(src, mainUrl, subtitleCallback, callback)
-                foundAny = true
+                if (loadTurkExtractor(src, mainUrl, subtitleCallback, callback)) {
+                    foundAny = true
+                }
             }
         }
 

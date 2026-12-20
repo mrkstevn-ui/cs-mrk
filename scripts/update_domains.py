@@ -5,6 +5,7 @@ import ipaddress
 import json
 import re
 import ssl
+import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -13,6 +14,10 @@ USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTM
 SSL_CTX = ssl.create_default_context()
 MAIN_URL = re.compile(r'(override\s+var\s+mainUrl\s*=\s*)"[^"]+"')
 MAX_BODY = 2 * 1024 * 1024
+# The current domain is retried before mirrors: one transient timeout must not
+# flip the provider to a mirror (and back), bumping the plugin version each time.
+CURRENT_RETRIES = 2
+RETRY_DELAY = 5
 
 
 def normalize_tr(s):
@@ -192,10 +197,16 @@ def run(root, apply=False):
         hosts = {urllib.parse.urlsplit(url).hostname for url in urls}
         allow_redirect = cfg.get('strategy') == 'redirect_follow'
         active = None
-        for url in urls:
-            ok, verified = test_url(url, cfg['verification_keyword'], allowed_hosts=hosts, allow_redirect=allow_redirect)
-            if ok:
-                active = verified
+        for index, url in enumerate(urls):
+            attempts = 1 + (CURRENT_RETRIES if index == 0 else 0)
+            for attempt in range(attempts):
+                if attempt:
+                    time.sleep(RETRY_DELAY)
+                ok, verified = test_url(url, cfg['verification_keyword'], allowed_hosts=hosts, allow_redirect=allow_redirect)
+                if ok:
+                    active = verified
+                    break
+            if active is not None:
                 break
         if active is None:
             failed.append(name)

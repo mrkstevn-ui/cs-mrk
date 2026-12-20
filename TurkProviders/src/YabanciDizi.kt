@@ -230,7 +230,7 @@ class YabanciDizi : AdaptiveProvider() {
                             ).document
                             val iframe = resolveHttpUrl(vdmDoc.selectFirst("iframe")?.attr("src"), "$mainUrl/")
                             if (!iframe.isNullOrBlank()) {
-                                loadExtractor(iframe, "$mainUrl/", subtitleCallback) { link ->
+                                loadTurkExtractor(iframe, "$mainUrl/", subtitleCallback) { link ->
                                     foundAny = true
                                     callback(link.withPrefix(dilAd))
                                 }
@@ -245,7 +245,7 @@ class YabanciDizi : AdaptiveProvider() {
                             ).document
                             val iframe = resolveHttpUrl(okrDoc.selectFirst("iframe")?.attr("src"), "$mainUrl/")
                             if (!iframe.isNullOrBlank()) {
-                                loadExtractor(iframe, "$mainUrl/", subtitleCallback) { link ->
+                                loadTurkExtractor(iframe, "$mainUrl/", subtitleCallback) { link ->
                                     foundAny = true
                                     callback(link.withPrefix(dilAd))
                                 }
@@ -274,7 +274,7 @@ class YabanciDizi : AdaptiveProvider() {
                             ).document
                             val iframe = resolveHttpUrl(fallbackDoc.selectFirst("iframe")?.attr("src"), "$mainUrl/")
                             if (!iframe.isNullOrBlank()) {
-                                loadExtractor(iframe, "$mainUrl/", subtitleCallback) { link ->
+                                loadTurkExtractor(iframe, "$mainUrl/", subtitleCallback) { link ->
                                     foundAny = true
                                     callback(link.withPrefix(dilAd))
                                 }

@@ -246,7 +246,8 @@ class SetFilmIzle : AdaptiveProvider() {
 
                                 if (manifestPath.isNotBlank() && sp.isNotBlank() && spT > 0L) {
                                     val xSp = calculateSpHeader(sp, spT)
-                                    val manifestFullUrl = if (manifestPath.startsWith("http")) manifestPath else "https://fastplay.mom$manifestPath"
+                                    val fastplayOrigin = httpOrigin(decryptedFastplayUrl) ?: "https://fastplay.mom"
+                                    val manifestFullUrl = resolveHttpUrl(manifestPath, "$fastplayOrigin/") ?: "$fastplayOrigin$manifestPath"
 
                                     callback.invoke(
                                         newExtractorLink(
@@ -259,7 +260,9 @@ class SetFilmIzle : AdaptiveProvider() {
                                             this.quality = Qualities.Unknown.value
                                             this.headers = mapOf(
                                                 "X-Sp" to xSp,
-                                                "Referer" to decryptedFastplayUrl
+                                                "Referer" to decryptedFastplayUrl,
+                                                "Origin" to fastplayOrigin,
+                                                "User-Agent" to TURK_USER_AGENT
                                             )
                                         }
                                     )
@@ -268,9 +271,8 @@ class SetFilmIzle : AdaptiveProvider() {
                             }
                         }
                     } else {
-                        // Standard generic player (Vidmoly, Filemoon, RapidVid etc)
-                        loadExtractor(streamUrl, data, subtitleCallback) { link ->
-                            callback.invoke(link)
+                        // Standard generic player (Vidmoly, Filemoon, RapidVid, Ok.ru, Dzen etc)
+                        if (loadTurkExtractor(streamUrl, data, subtitleCallback, callback)) {
                             foundLinks = true
                         }
                     }

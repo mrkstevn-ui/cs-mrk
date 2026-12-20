@@ -110,7 +110,7 @@ class RareFilmm : AdaptiveProvider() {
                     ?: return@forEach
 
                 if (src.startsWith("http")) {
-                    val loaded = loadExtractor(src, "$mainUrl/", subtitleCallback, callback)
+                    val loaded = loadTurkExtractor(src, "$mainUrl/", subtitleCallback, callback)
                     if (loaded) {
                         foundLinks = true
                     }

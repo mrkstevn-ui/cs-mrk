@@ -43,7 +43,7 @@ class HtmlMediaResolver(private val providerName: String) {
         if (depth > 0) {
             var extracted = false
             try {
-                loadExtractor(target, referer, subtitleCallback) { link ->
+                loadTurkExtractor(target, referer, subtitleCallback) { link ->
                     if (resolveHttpUrl(link.url) != null) { extracted = true; callback(link) }
                 }
             } catch (e: CancellationException) { throw e }

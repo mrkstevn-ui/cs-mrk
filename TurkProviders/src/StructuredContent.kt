@@ -73,9 +73,15 @@ fun Document.contentMetadata(): ContentMetadata {
 }
 
 fun Document.requireContent(provider: String): Document {
-    val titleText = title().lowercase()
-    if (selectFirst("#challenge-running, #challenge-form, script[src*='/cdn-cgi/challenge-platform/']") != null ||
-        titleText in setOf("just a moment...", "attention required! | cloudflare", "verify you are human")) {
+    val titleText = title().lowercase().trim()
+    // Note: passive Cloudflare RUM (/cdn-cgi/challenge-platform/scripts/jsd/main.js) is injected on
+    // normal HTTP 200 content pages (e.g. DiziBOX), so only block actual interstitial challenge pages.
+    val isChallengeTitle = titleText in setOf(
+        "just a moment...",
+        "attention required! | cloudflare",
+        "verify you are human"
+    ) || titleText.startsWith("doğrulama ·")
+    if (isChallengeTitle || selectFirst("#challenge-running, #challenge-form, #cf-please-wait") != null) {
         throw IllegalStateException("$provider: access challenge; content was not returned")
     }
     return this

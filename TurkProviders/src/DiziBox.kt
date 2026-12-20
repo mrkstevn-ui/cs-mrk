@@ -185,12 +185,13 @@ class DiziBox : AdaptiveProvider() {
             }
         }
 
-        // Fallback: extract other iframes (e.g. vidmoly etc.)
+        // Fallback: extract other iframes (e.g. vidmoly, ok.ru, dzen etc.)
         document.select("iframe").forEach { iframe ->
             val src = fixUrlNull(iframe.attr("src")) ?: return@forEach
-            if (!src.contains("king.php") && !src.contains("devtools")) {
-                loadExtractor(src, data, subtitleCallback, callback)
-                foundAny = true
+            if (!src.contains("king.php") && !src.contains("devtools") && !src.contains("youtube.com")) {
+                if (loadTurkExtractor(src, data, subtitleCallback, callback)) {
+                    foundAny = true
+                }
             }
         }
 

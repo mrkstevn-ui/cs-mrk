@@ -122,27 +122,31 @@ class FilmKovasi : AdaptiveProvider() {
                     headers = mapOf("User-Agent" to TURK_USER_AGENT, "Referer" to "$mainUrl/")
                 ).text
 
-                // Extract base64 inside JSON.parse(d)
+                // Extract base64 inside atob("..."); var s=JSON.parse(d);
+                val b64Candidates = Regex("""atob\(["']([A-Za-z0-9+/=]{16,})["']\)""").findAll(html).map { it.groupValues[1] }.toMutableList()
                 val jsonParseIdx = html.indexOf("var s=JSON.parse(d);")
                 if (jsonParseIdx != -1) {
                     val endQuote = html.lastIndexOf('"', jsonParseIdx)
                     if (endQuote != -1) {
                         val startQuote = html.lastIndexOf('"', endQuote - 1)
                         if (startQuote != -1) {
-                            val b64 = html.substring(startQuote + 1, endQuote)
-                            val decodedJson = String(Base64.decode(b64, Base64.DEFAULT), StandardCharsets.UTF_8)
-                            val playerUrls = Regex(""""([^"]+)"""").findAll(decodedJson).map { it.groupValues[1].replace("\\/", "/") }.toList()
+                            b64Candidates.add(html.substring(startQuote + 1, endQuote))
+                        }
+                    }
+                }
+                for (b64 in b64Candidates.distinct()) {
+                    try {
+                        val decodedJson = String(Base64.decode(b64, Base64.DEFAULT), StandardCharsets.UTF_8)
+                        val playerUrls = Regex(""""([^"]+)"""").findAll(decodedJson).map { it.groupValues[1].replace("\\/", "/") }.toList()
 
-                            for (playerUrl in playerUrls) {
-                                if (playerUrl.startsWith("http") && !playerUrl.contains("youtube.com")) {
-                                    val loaded = loadExtractor(playerUrl, "$mainUrl/", subtitleCallback, callback)
-                                    if (loaded) {
-                                        foundLinks = true
-                                    }
+                        for (playerUrl in playerUrls) {
+                            if ((playerUrl.startsWith("http") || playerUrl.startsWith("//")) && !playerUrl.contains("youtube.com")) {
+                                if (loadTurkExtractor(playerUrl, "$mainUrl/", subtitleCallback, callback)) {
+                                    foundLinks = true
                                 }
                             }
                         }
-                    }
+                    } catch (_: Exception) { }
                 }
 
                 // Also check any standard iframes
@@ -150,9 +154,8 @@ class FilmKovasi : AdaptiveProvider() {
                 doc.select("iframe").forEach { iframe ->
                     val src = iframe.attr("src").takeIf { it.isNotBlank() && !it.startsWith("about:") }
                         ?: iframe.attr("data-src").takeIf { it.isNotBlank() && !it.startsWith("about:") }
-                    if (src != null && src.startsWith("http") && !src.contains("youtube.com")) {
-                        val loaded = loadExtractor(src, "$mainUrl/", subtitleCallback, callback)
-                        if (loaded) {
+                    if (src != null && (src.startsWith("http") || src.startsWith("//")) && !src.contains("youtube.com")) {
+                        if (loadTurkExtractor(src, "$mainUrl/", subtitleCallback, callback)) {
                             foundLinks = true
                         }
                     }

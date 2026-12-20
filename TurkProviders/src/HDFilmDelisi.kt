@@ -318,7 +318,7 @@ class HDFilmDelisi : AdaptiveProvider() {
             doc.select("iframe").forEach { iframe ->
                 val src = fixUrlNull(iframe.attr("src").ifBlank { iframe.attr("data-src") })
                 if (src != null && src.startsWith("http") && !src.contains("izlegec") && !src.contains("hdfilmdelisi") && !src.contains("/embed/")) {
-                    val loaded = loadExtractor(src, "$mainUrl/", subtitleCallback, callback)
+                    val loaded = loadTurkExtractor(src, "$mainUrl/", subtitleCallback, callback)
                     if (loaded) {
                         foundLinks = true
                     }

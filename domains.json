@@ -28,9 +28,10 @@
   "Dizigom": {
     "file": "TurkProviders/src/Dizigom.kt",
     "gradle": "TurkProviders/build.gradle.kts",
-    "current_url": "https://www.dizigom.news",
+    "current_url": "https://dizigom2.biz",
     "strategy": "redirect_and_mirrors",
     "mirrors": [
+      "https://dizigom2.biz",
       "https://www.dizigom.news",
       "https://www.dizigom.tv",
       "https://www.dizigom.com"

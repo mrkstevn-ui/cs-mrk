@@ -189,10 +189,55 @@ class DiziYou : AdaptiveProvider() {
             doc.select("iframe").forEach { iframe ->
                 val src = resolveHttpUrl(iframe.attr("src").ifBlank { iframe.attr("data-src") }, response.url) ?: return@forEach
 
-                if (src.contains("ksdpictures.site/dzembed.php")) {
+                if (src.contains("ksdpictures.site/dzembed.php") || src.contains("/dzembed.php")) {
                     try {
-                        val embedResponse = app.get(src, headers = mapOf("Referer" to response.url))
+                        val embedResponse = app.get(src, headers = mapOf("Referer" to response.url, "User-Agent" to TURK_USER_AGENT))
                         val embedHtml = embedResponse.text
+
+                        // 1. Modern window.NP_CONFIG = {"sources":[{"title":"...","master":"...m3u8"}],"subtitles":[...]}
+                        val npConfigMatch = Regex("""window\.NP_CONFIG\s*=\s*(\{.*?\});\s*</script>""", setOf(RegexOption.DOT_MATCHES_ALL))
+                            .find(embedHtml)?.groupValues?.get(1)
+                        if (!npConfigMatch.isNullOrBlank()) {
+                            val npObj = org.json.JSONObject(npConfigMatch)
+                            val sourcesArr = npObj.optJSONArray("sources")
+                            if (sourcesArr != null) {
+                                for (i in 0 until sourcesArr.length()) {
+                                    val srcObj = sourcesArr.optJSONObject(i) ?: continue
+                                    val masterRaw = srcObj.optString("master").ifBlank { srcObj.optString("url") }
+                                    val masterUrl = resolveHttpUrl(masterRaw, embedResponse.url) ?: continue
+                                    val label = srcObj.optString("title").takeIf { it.isNotBlank() }
+                                    val displayName = if (label != null) "${this.name} ($label)" else this.name
+                                    callback.invoke(
+                                        newExtractorLink(
+                                            source = this.name,
+                                            name = displayName,
+                                            url = masterUrl,
+                                            type = ExtractorLinkType.M3U8
+                                        ) {
+                                            this.referer = embedResponse.url
+                                            this.quality = Qualities.Unknown.value
+                                            this.headers = mapOf(
+                                                "Referer" to embedResponse.url,
+                                                "Origin" to (httpOrigin(embedResponse.url) ?: "https://ksdpictures.site"),
+                                                "User-Agent" to TURK_USER_AGENT
+                                            )
+                                        }
+                                    )
+                                    foundLinks = true
+                                }
+                            }
+                            val subsArr = npObj.optJSONArray("subtitles")
+                            if (subsArr != null) {
+                                for (i in 0 until subsArr.length()) {
+                                    val subObj = subsArr.optJSONObject(i) ?: continue
+                                    val subUrl = resolveHttpUrl(subObj.optString("url").ifBlank { subObj.optString("file") }, embedResponse.url) ?: continue
+                                    val subLabel = subObj.optString("label").ifBlank { subObj.optString("lang").ifBlank { "Altyazı" } }
+                                    subtitleCallback.invoke(newSubtitleFile(subLabel, subUrl))
+                                }
+                            }
+                        }
+
+                        // 2. Legacy var SOURCE / var TRACKS fallback
                         val sourceMatch = Regex("""var\s+SOURCE\s*=\s*["']([^"']+)["']""").find(embedHtml)
                         val m3u8Url = resolveHttpUrl(sourceMatch?.groupValues?.get(1), embedResponse.url)
 
@@ -231,7 +276,7 @@ class DiziYou : AdaptiveProvider() {
                         // Ignore embed error
                     }
                 } else if (src.startsWith("http")) {
-                    val loaded = loadExtractor(src, "$mainUrl/", subtitleCallback, callback)
+                    val loaded = loadTurkExtractor(src, "$mainUrl/", subtitleCallback, callback)
                     if (loaded) {
                         foundLinks = true
                     }

@@ -284,8 +284,9 @@ class HDFilmCehennemi : AdaptiveProvider() {
                                 reportStage("adapter", e)
                             }
                         } else {
-                            loadExtractor(playerUrl, data, subtitleCallback, callback)
-                            foundAny = true
+                            if (loadTurkExtractor(playerUrl, data, subtitleCallback, callback)) {
+                                foundAny = true
+                            }
                         }
                     }
                 }
@@ -323,8 +324,9 @@ class HDFilmCehennemi : AdaptiveProvider() {
                     resolveMobiEmbed(playerUrl, sourceLabel, subtitleCallback, callback)
                     foundAny = true
                 } else {
-                    loadExtractor(playerUrl, data, subtitleCallback, callback)
-                    foundAny = true
+                    if (loadTurkExtractor(playerUrl, data, subtitleCallback, callback)) {
+                        foundAny = true
+                    }
                 }
             } catch (e: Exception) {
                 if (e is java.util.concurrent.CancellationException) throw e
@@ -341,8 +343,9 @@ class HDFilmCehennemi : AdaptiveProvider() {
                         resolveMobiEmbed(src, "Ana Sunucu", subtitleCallback, callback)
                         foundAny = true
                     } else {
-                        loadExtractor(src, data, subtitleCallback, callback)
-                        foundAny = true
+                        if (loadTurkExtractor(src, data, subtitleCallback, callback)) {
+                            foundAny = true
+                        }
                     }
                 }
             }

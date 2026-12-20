@@ -7,7 +7,7 @@ import org.jsoup.nodes.Document
 import java.util.regex.Pattern
 
 class Dizigom : AdaptiveProvider() {
-    override var mainUrl = "https://www.dizigom.news"
+    override var mainUrl = "https://dizigom2.biz"
     override var name = "Dizigom"
     override val hasMainPage = true
     override var lang = "tr"

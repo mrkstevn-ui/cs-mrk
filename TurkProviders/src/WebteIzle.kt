@@ -199,7 +199,7 @@ class WebteIzle : AdaptiveProvider() {
                     }
 
                     if (!iframe.isNullOrBlank()) {
-                        loadExtractor(iframe, "$mainUrl/", subtitleCallback) { link ->
+                        loadTurkExtractor(iframe, "$mainUrl/", subtitleCallback) { link ->
                             foundAny = true
                             callback(link.withPrefix(dilAd))
                         }

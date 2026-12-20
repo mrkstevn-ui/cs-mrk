@@ -152,6 +152,7 @@ class CizgiMax : AdaptiveProvider() {
         @JsonProperty("streamUrl") val streamUrl: String? = null,
         @JsonProperty("resolveUrl") val resolveUrl: String? = null,
         @JsonProperty("src") val src: String? = null,
+        @JsonProperty("fallbackSrc") val fallbackSrc: String? = null,
         @JsonProperty("label") val label: String? = null,
         @JsonProperty("lang") val lang: String? = null
     )
@@ -179,16 +180,28 @@ class CizgiMax : AdaptiveProvider() {
         val html = document.html()
         var foundAny = false
 
-        val b64Match = Regex("var servers\\s*=\\s*JSON\\.parse\\(atob\\(\"([^\"]+)\"\\)\\);").find(html)
+        val b64Match = Regex("""var\s+servers\s*=\s*JSON\.parse\(\s*atob\("([^"]+)"\)\s*\)\s*;?""").find(html)
         if (b64Match != null) {
             try {
-                val b64Str = b64Match.groupValues[1]
+                // JS string literals inside atob("...") escape '/' as '\/'; unescape before Base64 decode.
+                val b64Str = b64Match.groupValues[1].replace("\\/", "/")
                 val decodedJson = String(Base64.decode(b64Str, Base64.DEFAULT), Charsets.UTF_8)
-                val servers = AppUtils.parseJson<List<ServerItem>>(decodedJson)
+                val serversArr = org.json.JSONArray(decodedJson)
 
-                for (s in servers) {
+                for (idx in 0 until serversArr.length()) {
+                    val sObj = serversArr.optJSONObject(idx) ?: continue
+                    val sLabel = sObj.optString("label").takeIf { it.isNotBlank() }
+                    val sLang = sObj.optString("lang").takeIf { it.isNotBlank() }
+                    val resolvePath = sObj.optString("resolveUrl").takeIf { it.isNotBlank() }
+                    val sSrc = sObj.optString("src").takeIf { it.isNotBlank() }
+                    val sFallbackSrc = sObj.optString("fallbackSrc").takeIf { it.isNotBlank() }
+
+                    val langPrefix = when (sLang?.lowercase()) {
+                        "dub" -> "Dublaj"
+                        "sub" -> "Altyazı"
+                        else -> sLabel
+                    }
                     // Dzen / NP resolve -> Tau video
-                    val resolvePath = s.resolveUrl
                     if (!resolvePath.isNullOrBlank()) {
                         val resolveUrl = fixUrl(resolvePath)
                         try {
@@ -199,29 +212,32 @@ class CizgiMax : AdaptiveProvider() {
                                     "X-Requested-With" to "XMLHttpRequest"
                                 )
                             ).text
-                            val resolveObj = AppUtils.parseJson<NpResolveResponse>(resolveJson)
-                            val tauId = resolveObj.id
-                            if (!tauId.isNullOrBlank()) {
+                            val tauId = org.json.JSONObject(resolveJson).optString("id")
+                            if (tauId.isNotBlank()) {
                                 val tauJson = app.get(
                                     "https://tau-video.xyz/api/video/$tauId",
                                     headers = mapOf("Referer" to "https://tau-video.xyz/")
                                 ).text
-                                val tauData = AppUtils.parseJson<TauVideoData>(tauJson)
-                                tauData.urls?.forEach { u ->
-                                    val streamUrl = u.url ?: return@forEach
-                                    val quality = u.label?.filter { it.isDigit() }?.toIntOrNull() ?: Qualities.Unknown.value
-                                    callback.invoke(
-                                        newExtractorLink(
-                                            source = "ÇizgiMax",
-                                            name = "ÇizgiMax [${u.label ?: "Bilinmeyen"}] (${s.label ?: "Ana"})",
-                                            url = streamUrl,
-                                            type = ExtractorLinkType.VIDEO
-                                        ) {
-                                            this.headers = mapOf("Referer" to "https://tau-video.xyz/")
-                                            this.quality = quality
-                                        }
-                                    )
-                                    foundAny = true
+                                val urlsArr = org.json.JSONObject(tauJson).optJSONArray("urls")
+                                if (urlsArr != null) {
+                                    for (uIdx in 0 until urlsArr.length()) {
+                                        val uObj = urlsArr.optJSONObject(uIdx) ?: continue
+                                        val streamUrl = uObj.optString("url").takeIf { it.isNotBlank() } ?: continue
+                                        val uLabel = uObj.optString("label").takeIf { it.isNotBlank() }
+                                        val quality = uLabel?.filter { it.isDigit() }?.toIntOrNull() ?: Qualities.Unknown.value
+                                        callback.invoke(
+                                            newExtractorLink(
+                                                source = "ÇizgiMax",
+                                                name = "ÇizgiMax [${uLabel ?: "Bilinmeyen"}] (${sLabel ?: "Ana"})",
+                                                url = streamUrl,
+                                                type = ExtractorLinkType.VIDEO
+                                            ) {
+                                                this.headers = mapOf("Referer" to "https://tau-video.xyz/")
+                                                this.quality = quality
+                                            }
+                                        )
+                                        foundAny = true
+                                    }
                                 }
                             }
                         } catch (e: Exception) {
@@ -230,21 +246,37 @@ class CizgiMax : AdaptiveProvider() {
                         }
                     }
 
-                    // Iframe / embed source (e.g. oynat -> vidmoly)
-                    val iframeSrc = s.src
+                    // Iframe / embed source (/oynat/?t=... redirects via 302 to Dzen / Sibnet / Vidmoly / etc.)
+                    val iframeSrc = sSrc ?: sFallbackSrc
                     if (!iframeSrc.isNullOrBlank()) {
                         val resolvedIframe = fixUrl(iframeSrc)
                         try {
                             if (resolvedIframe.contains("/oynat/")) {
-                                val oynatDoc = app.get(resolvedIframe, headers = mapOf("Referer" to data)).document.requireContent(name)
-                                oynatDoc.select("iframe").forEach { innerIframe ->
-                                    val innerSrc = fixUrlNull(innerIframe.attr("src")) ?: return@forEach
-                                    loadExtractor(innerSrc, resolvedIframe, subtitleCallback, callback)
-                                    foundAny = true
+                                val oynatResp = app.get(
+                                    resolvedIframe,
+                                    headers = mapOf("Referer" to data, "User-Agent" to TURK_USER_AGENT),
+                                    allowRedirects = false
+                                )
+                                val redirectLoc = resolveHttpUrl(oynatResp.headers["Location"] ?: oynatResp.headers["location"], resolvedIframe)
+                                if (redirectLoc != null) {
+                                    try { oynatResp.okhttpResponse.close() } catch (_: Exception) {}
+                                    val loaded = loadTurkExtractor(redirectLoc, "$mainUrl/", subtitleCallback) { link ->
+                                        callback(if (!langPrefix.isNullOrBlank() && !link.name.contains(langPrefix, true)) link.withPrefix(langPrefix) else link)
+                                    }
+                                    if (loaded) foundAny = true
+                                } else {
+                                    val oynatDoc = oynatResp.document.requireContent(name)
+                                    oynatDoc.select("iframe").forEach { innerIframe ->
+                                        val innerSrc = fixUrlNull(innerIframe.attr("src")) ?: return@forEach
+                                        if (loadTurkExtractor(innerSrc, resolvedIframe, subtitleCallback, callback)) {
+                                            foundAny = true
+                                        }
+                                    }
                                 }
                             } else {
-                                loadExtractor(resolvedIframe, data, subtitleCallback, callback)
-                                foundAny = true
+                                if (loadTurkExtractor(resolvedIframe, data, subtitleCallback, callback)) {
+                                    foundAny = true
+                                }
                             }
                         } catch (e: Exception) {
                             if (e is java.util.concurrent.CancellationException) throw e
@@ -262,8 +294,9 @@ class CizgiMax : AdaptiveProvider() {
         document.select("iframe").forEach { iframe ->
             val src = fixUrlNull(iframe.attr("src")) ?: return@forEach
             if (!src.contains("ad") && !src.contains("beacon")) {
-                loadExtractor(src, data, subtitleCallback, callback)
-                foundAny = true
+                if (loadTurkExtractor(src, data, subtitleCallback, callback)) {
+                    foundAny = true
+                }
             }
         }
 

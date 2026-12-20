@@ -391,13 +391,9 @@ class DiziPal : AdaptiveProvider() {
             }
         }
 
-        // 3. Generic Cloudstream extractor fallback
-        var emitted = false
-        loadExtractor(resolvedUrl, pageUrl, subtitleCallback) { link ->
-            emitted = true
-            callback(link)
-        }
-        return emitted
+        // 3. Generic Cloudstream extractor fallback (skip dead fakeplayer placeholders)
+        if (resolvedUrl.contains("/fakeplayer.php", ignoreCase = true)) return false
+        return loadTurkExtractor(resolvedUrl, pageUrl, subtitleCallback, callback)
     }
 
     override suspend fun resolveLinks(

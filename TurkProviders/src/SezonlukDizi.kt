@@ -265,26 +265,8 @@ class SezonlukDizi : AdaptiveProvider() {
                                 else -> iframeSrc
                             }
 
-                            if (fullIframeUrl.contains("byse")) {
-                                try {
-                                    ByseExtractor().getUrl(fullIframeUrl, data, subtitleCallback) { link ->
-                                        callback.invoke(link)
-                                        foundLinks = true
-                                    }
-                                } catch (e: Exception) {
-                                    if (e is java.util.concurrent.CancellationException) throw e
-                                    reportStage("adapter", e)
-                                }
-                            } else {
-                                try {
-                                    loadExtractor(fullIframeUrl, data, subtitleCallback) { link ->
-                                        callback.invoke(link)
-                                        foundLinks = true
-                                    }
-                                } catch (e: Exception) {
-                                    if (e is java.util.concurrent.CancellationException) throw e
-                                    reportStage("adapter", e)
-                                }
+                            if (loadTurkExtractor(fullIframeUrl, data, subtitleCallback, callback)) {
+                                foundLinks = true
                             }
                         } catch (e: Exception) {
                             if (e is java.util.concurrent.CancellationException) throw e

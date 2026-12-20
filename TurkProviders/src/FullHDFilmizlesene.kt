@@ -195,7 +195,7 @@ class FullHDFilmizlesene : AdaptiveProvider() {
                         }
                     }
                 } else {
-                    val loaded = loadExtractor(decodedEmbedUrl, "$mainUrl/", subtitleCallback, callback)
+                    val loaded = loadTurkExtractor(decodedEmbedUrl, "$mainUrl/", subtitleCallback, callback)
                     if (loaded) {
                         foundLinks = true
                     }

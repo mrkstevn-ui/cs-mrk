@@ -235,8 +235,9 @@ class FilmModu : AdaptiveProvider() {
                                 resolveVidmixi(playerUrl, "FilmModu", subtitleCallback, callback)
                                 foundAny = true
                             } else {
-                                loadExtractor(playerUrl, mainUrl, subtitleCallback, callback)
-                                foundAny = true
+                                if (loadTurkExtractor(playerUrl, mainUrl, subtitleCallback, callback)) {
+                                    foundAny = true
+                                }
                             }
                         }
                     } catch (e: Exception) {
@@ -304,7 +305,7 @@ class FilmModu : AdaptiveProvider() {
         if (playerUrl.contains("vidmixi.com/embed/")) {
             resolveVidmixi(playerUrl, label, subtitleCallback, callback)
         } else {
-            loadExtractor(playerUrl, mainUrl, subtitleCallback, callback)
+            loadTurkExtractor(playerUrl, mainUrl, subtitleCallback, callback)
         }
     }
 

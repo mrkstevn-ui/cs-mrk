@@ -22,8 +22,8 @@ class DiziFilmizle : AdaptiveProvider() {
     override val supportedTypes = setOf(TvType.Movie, TvType.TvSeries)
 
     override val mainPage = mainPageOf(
-        "$mainUrl/turkce-dublaj-filmler" to "Yeni Filmler",
-        "$mainUrl/yabanci-dizi-izle" to "Yabancı Diziler"
+        "$mainUrl/yabanci-dizi-izle" to "Yabancı Diziler",
+        "$mainUrl/turkce-altyazili-filmler" to "Filmler"
     )
 
     override suspend fun mainPageProvider(page: Int, request: MainPageRequest): HomePageResponse {
@@ -89,7 +89,9 @@ class DiziFilmizle : AdaptiveProvider() {
             val data = AppUtils.parseJson<SearchApiResponse>(json)
             data.results?.mapNotNull { r ->
                 val slug = r.slug ?: return@mapNotNull null
-                val isSeries = r.contentType == "series" || r.type == "series" || r.type == "dizi"
+                val kind = (r.contentType ?: r.type).orEmpty().lowercase()
+                if (kind in setOf("person", "actor", "cast", "oyuncu", "director")) return@mapNotNull null
+                val isSeries = kind == "series" || kind == "dizi" || kind == "tv"
                 val href = if (isSeries) "$mainUrl/dizi/$slug" else "$mainUrl/film/$slug"
                 val title = r.title ?: r.originalTitle ?: "Film"
                 if (!isSearchMatch(title, href, query) && !matchesQuery(r.originalTitle, query)) return@mapNotNull null
@@ -192,7 +194,7 @@ class DiziFilmizle : AdaptiveProvider() {
         document.select("iframe").forEach { iframe ->
             val src = fixUrlNull(iframe.attr("src")) ?: return@forEach
             if (!src.contains("vidmixi.com")) {
-                if (loadExtractor(src, data, subtitleCallback, callback)) {
+                if (loadTurkExtractor(src, data, subtitleCallback, callback)) {
                     foundAny = true
                 }
             }
