@@ -14,7 +14,7 @@ import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
 class DiziFilmizle : AdaptiveProvider() {
-    override var mainUrl = "https://dizifilmizle.to"
+    override var mainUrl = "https://dizifilmizle.cc"
     override var name = "DiziFilmizle"
     override val hasMainPage = true
     override var lang = "tr"

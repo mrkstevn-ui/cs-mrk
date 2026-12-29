@@ -75,6 +75,16 @@ class ProviderContractTests(unittest.TestCase):
         live = (ROOT / "TurkProviders/src/LiveProvider.kt").read_text(encoding="utf-8")
         self.assertIn('"Origin"', live)
 
+    def test_no_direct_load_extractor_bypassing_turk_extractor(self):
+        for kt_file in sorted((ROOT / "TurkProviders/src").glob("*.kt")):
+            if kt_file.name == "TurkExtractors.kt":
+                continue
+            src = kt_file.read_text(encoding="utf-8")
+            self.assertIsNone(
+                re.search(r'(?<![A-Za-z0-9_])loadExtractor\s*\(', src),
+                f"{kt_file.name} calls loadExtractor(...) directly instead of loadTurkExtractor(...)",
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

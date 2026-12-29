@@ -16,7 +16,7 @@ Cloudstream 3 için güncel Türkçe dizi, film, anime ve canlı yayın sağlay�
 
 ---
 
-## Kazıyıcı çekirdeği (v33)
+## Kazıyıcı çekirdeği (v40)
 
 Sağlayıcılar ortak sonuç doğrulaması, metadata tamamlama ve sınırlı HTML/JSON-LD medya alternatifi kullanır. Siteye özel adaptörler korunur. [Uygulanan kapsam ve cihaz test listesi](docs/scraper-handoff.md).
 
@@ -49,11 +49,11 @@ Otomatik görev 12 saatte bir çalışır. Alan adı kontrolü arama, detay ve v
 | **ÇizgiMax** | Çizgi Dizi | ✅ Aktif |
 | **DiziFilmizle** | Film, Dizi | ✅ Aktif |
 | **BelgeselX** | Belgesel | ✅ Aktif |
-| **DiziGecesi** | Dizi, Film | ✅ Aktif |
+| **DiziGecesi** | Dizi, Film | ⚠️ Kaynak Sunucu Sorunu |
 | **DiziPal** | Dizi, Film | ✅ Aktif |
 | **FullHDFilmizlesene** | Film | ✅ Aktif |
-| **FilmKovası** | Film | ✅ Aktif |
-| **HDFilmDelisi** | Film | ✅ Aktif |
+| **FilmKovası** | Film | ⚠️ Kaynak Sunucu Sorunu |
+| **HDFilmDelisi** | Film | ⚠️ Kaynak Sunucu Sorunu |
 | **RareFilmm** | Dünya Sineması | ✅ Aktif |
 | **DiziYou** | Dizi, Film | ✅ Aktif |
 | **İnatTV** | Canlı TV, Spor | ✅ Aktif |

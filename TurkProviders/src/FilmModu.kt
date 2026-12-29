@@ -14,7 +14,7 @@ import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
 class FilmModu : AdaptiveProvider() {
-    override var mainUrl = "https://filmmodu.com"
+    override var mainUrl = "https://filmmodu.cc"
     override var name = "FilmModu"
     override val hasMainPage = true
     override var lang = "tr"

@@ -5,23 +5,17 @@
     "current_url": "https://www.hdfilmcehennemi2.biz",
     "strategy": "redirect_and_mirrors",
     "mirrors": [
-      "https://www.hdfilmcehennemi2.biz",
-      "https://www.hdfilmcehennemi.to",
-      "https://www.hdfilmcehennemi.nl",
-      "https://www.hdfilmcehennemi.top"
+      "https://www.hdfilmcehennemi2.biz"
     ],
     "verification_keyword": "hdfilmcehennemi"
   },
   "FilmModu": {
     "file": "TurkProviders/src/FilmModu.kt",
     "gradle": "TurkProviders/build.gradle.kts",
-    "current_url": "https://filmmodu.com",
+    "current_url": "https://filmmodu.cc",
     "strategy": "redirect_and_mirrors",
     "mirrors": [
-      "https://filmmodu.cc",
-      "https://filmmodu.org",
-      "https://filmmodu.com",
-      "https://filmmodu1.com"
+      "https://filmmodu.cc"
     ],
     "verification_keyword": "filmmodu"
   },
@@ -32,9 +26,7 @@
     "strategy": "redirect_and_mirrors",
     "mirrors": [
       "https://dizigom2.biz",
-      "https://www.dizigom.news",
-      "https://www.dizigom.tv",
-      "https://www.dizigom.com"
+      "https://www.dizigom.news"
     ],
     "verification_keyword": "dizigom"
   },
@@ -44,8 +36,6 @@
     "current_url": "https://kultfilmler.org",
     "strategy": "redirect_and_mirrors",
     "mirrors": [
-      "https://kultfilmler.net",
-      "https://kultfilmler.com",
       "https://kultfilmler.org"
     ],
     "verification_keyword": "kült"
@@ -56,9 +46,7 @@
     "current_url": "https://www.dizibox.live",
     "strategy": "redirect_and_mirrors",
     "mirrors": [
-      "https://www.dizibox.live",
-      "https://www.dizibox.to",
-      "https://www.dizibox.tv"
+      "https://www.dizibox.live"
     ],
     "verification_keyword": "dizibox"
   },
@@ -68,8 +56,7 @@
     "current_url": "https://animecix.tv",
     "strategy": "redirect_and_mirrors",
     "mirrors": [
-      "https://animecix.tv",
-      "https://animecix.net"
+      "https://animecix.tv"
     ],
     "verification_keyword": "animecix"
   },
@@ -79,20 +66,17 @@
     "current_url": "https://cizgimax.online",
     "strategy": "redirect_and_mirrors",
     "mirrors": [
-      "https://cizgimax.online",
-      "https://cizgimax.org",
-      "https://cizgimax.com"
+      "https://cizgimax.online"
     ],
     "verification_keyword": "çizgimax"
   },
   "DiziFilmizle": {
     "file": "TurkProviders/src/DiziFilmizle.kt",
     "gradle": "TurkProviders/build.gradle.kts",
-    "current_url": "https://dizifilmizle.to",
+    "current_url": "https://dizifilmizle.cc",
     "strategy": "redirect_and_mirrors",
     "mirrors": [
-      "https://dizifilmizle.to",
-      "https://dizifilmizle.org"
+      "https://dizifilmizle.cc"
     ],
     "verification_keyword": "dizifilmizle"
   },
@@ -102,9 +86,7 @@
     "current_url": "https://belgeselx.com",
     "strategy": "redirect_and_mirrors",
     "mirrors": [
-      "https://belgeselx.com",
-      "https://belgeselx.net",
-      "https://belgeselx.org"
+      "https://belgeselx.com"
     ],
     "verification_keyword": "belgeselx"
   },
@@ -114,9 +96,7 @@
     "current_url": "https://dizigecesi.com",
     "strategy": "redirect_and_mirrors",
     "mirrors": [
-      "https://dizigecesi.com",
-      "https://dizigecesi.org",
-      "https://dizigecesi.net"
+      "https://dizigecesi.com"
     ],
     "verification_keyword": "dizigecesi"
   },
@@ -127,7 +107,6 @@
     "strategy": "redirect_and_mirrors",
     "mirrors": [
       "https://dizipal1.rest",
-      "https://dizipal2.rest",
       "https://dizipal.rest"
     ],
     "verification_keyword": "dizipal"
@@ -139,9 +118,7 @@
     "strategy": "redirect_and_mirrors",
     "mirrors": [
       "https://www.fullhdfilmizlesene.now",
-      "https://www.fullhdfilmizlesene.pw",
-      "https://www.fullhdfilmizlesene.de",
-      "https://www.fullhdfilmizlesene.org"
+      "https://www.fullhdfilmizlesene.pw"
     ],
     "verification_keyword": "fullhdfilmizlesene"
   },
@@ -151,9 +128,7 @@
     "current_url": "https://filmkovasi.co",
     "strategy": "redirect_and_mirrors",
     "mirrors": [
-      "https://filmkovasi.co",
-      "https://filmkovasi.org",
-      "https://filmkovasi.net"
+      "https://filmkovasi.co"
     ],
     "verification_keyword": "filmkovası"
   },
@@ -163,10 +138,7 @@
     "current_url": "https://hdfilmdelisi1.com",
     "strategy": "redirect_and_mirrors",
     "mirrors": [
-      "https://hdfilmdelisi1.com",
-      "https://hdfilmdelisi.one",
-      "https://hdfilmdelisi.com",
-      "https://hdfilmdelisi.org"
+      "https://hdfilmdelisi1.com"
     ],
     "verification_keyword": "hdfilmdelisi"
   },
@@ -176,9 +148,7 @@
     "current_url": "https://rarefilmm.com",
     "strategy": "redirect_and_mirrors",
     "mirrors": [
-      "https://rarefilmm.com",
-      "https://rarefilmm.net",
-      "https://rarefilmm.org"
+      "https://rarefilmm.com"
     ],
     "verification_keyword": "rarefilmm"
   },
@@ -188,9 +158,7 @@
     "current_url": "https://diziyou.net",
     "strategy": "redirect_and_mirrors",
     "mirrors": [
-      "https://diziyou.net",
-      "https://diziyou.org",
-      "https://diziyou.com"
+      "https://diziyou.net"
     ],
     "verification_keyword": "diziyou"
   },
@@ -200,8 +168,7 @@
     "current_url": "https://patronizle60.cfd",
     "strategy": "redirect_and_mirrors",
     "mirrors": [
-      "https://patronizle60.cfd",
-      "https://patronspor.ch"
+      "https://patronizle60.cfd"
     ],
     "verification_keyword": "patron",
     "api_url": "https://patronsports2.cfd"
@@ -212,8 +179,7 @@
     "current_url": "https://patronizle60.cfd",
     "strategy": "redirect_and_mirrors",
     "mirrors": [
-      "https://patronizle60.cfd",
-      "https://patronspor.ch"
+      "https://patronizle60.cfd"
     ],
     "verification_keyword": "patron",
     "api_url": "https://patronsports2.cfd"
@@ -235,8 +201,7 @@
     "current_url": "https://sezonlukdizi.cc",
     "strategy": "redirect_follow",
     "mirrors": [
-      "https://sezonlukdizi.cc",
-      "https://sezonlukdizi.vip"
+      "https://sezonlukdizi.cc"
     ],
     "verification_keyword": "sezonluk"
   },
@@ -247,9 +212,7 @@
     "strategy": "redirect_and_mirrors",
     "mirrors": [
       "https://yabancidizi.news",
-      "https://yabancidizi.org",
-      "https://yabancidizi.tv",
-      "https://yabancidizi.watch"
+      "https://yabancidizi.org"
     ],
     "verification_keyword": "yabancıdizi"
   },
@@ -259,9 +222,7 @@
     "current_url": "https://webteizle.info",
     "strategy": "redirect_and_mirrors",
     "mirrors": [
-      "https://webteizle.info",
-      "https://webteizle.org",
-      "https://webteizle.vip"
+      "https://webteizle.info"
     ],
     "verification_keyword": "webteizle"
   }

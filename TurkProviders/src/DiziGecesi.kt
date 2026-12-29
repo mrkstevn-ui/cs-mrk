@@ -157,11 +157,10 @@ class DiziGecesi : AdaptiveProvider() {
 
                 val videoPage = app.get(fullVideoUrl, headers = mapOf("Referer" to "$mainUrl/")).text
                 val playerSrc = Regex("""<iframe[^>]+src=["']([^"']+)["']""").find(videoPage)?.groupValues?.get(1) ?: continue
-                val cleanPlayerSrc = playerSrc.substringBefore("#")
+                val cleanPlayerSrc = resolveHttpUrl(playerSrc.substringBefore("#"), fullVideoUrl) ?: continue
 
-                if (cleanPlayerSrc.isNotBlank() && !cleanPlayerSrc.contains("404")) {
-                    val loaded = loadExtractor(cleanPlayerSrc, "$mainUrl/", subtitleCallback, callback)
-                    if (loaded) {
+                if (!cleanPlayerSrc.contains("404")) {
+                    if (loadTurkExtractor(cleanPlayerSrc, fullVideoUrl, subtitleCallback, callback)) {
                         foundLinks = true
                     }
                 }
